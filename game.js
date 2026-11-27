@@ -47,7 +47,7 @@ const ITEMS = [
     syn: 'Speed boosts Snowboard damage & Motorcycle spin',
     maxName: 'Vleugels', maxDesc: 'Blue flames deal 2x damage and a fire nova blasts out every 4s.' },
   { id: 'rifle', name: 'Rifle', synWith: ['rex', 'cards'],
-    desc: (lv, m) => `+${fmt(18 * m)}% attack speed and +${fmt(1.6 * m)} bullet damage.`,
+    desc: (lv, m) => `+${fmt(18 * m)}% attack speed and +${fmt(1.8 * m)} bullet damage.`,
     syn: 'Attack speed also speeds up Rex & Pokémon cards',
     maxName: 'Full Auto', maxDesc: 'Fire a 3-bullet spread that pierces through 2 enemies.' },
   { id: 'moto', name: 'Motorcycle', synWith: ['redbull'],
@@ -74,8 +74,8 @@ const EXTRAS = [
 ];
 
 const ET = {
-  walker: { r: 13, hp: 11, spd: 50, dmg: 8, xp: 1, kb: 1, body: '#e9e9e9', dark: '#b5b5b5', head: '#2e2e2e', arm: '#d2d2d2', legs: '#5a5a5a' },
-  runner: { r: 11, hp: 8, spd: 92, dmg: 6, xp: 1, kb: 1.2, body: '#cfd8e0', dark: '#97a8b8', head: '#1f1f1f', arm: '#bccad6', legs: '#4a4a4a' },
+  walker: { r: 13, hp: 11, spd: 50, dmg: 6, xp: 1, kb: 1, body: '#e9e9e9', dark: '#b5b5b5', head: '#2e2e2e', arm: '#d2d2d2', legs: '#5a5a5a' },
+  runner: { r: 11, hp: 8, spd: 92, dmg: 5, xp: 1, kb: 1.2, body: '#cfd8e0', dark: '#97a8b8', head: '#1f1f1f', arm: '#bccad6', legs: '#4a4a4a' },
   brute: { r: 19, hp: 75, spd: 40, dmg: 15, xp: 4, kb: 0.45, body: '#a9a9a9', dark: '#7a7a7a', head: '#262626', arm: '#9a9a9a', legs: '#444' },
   devil: { r: 13, hp: 38, spd: 46, dmg: 10, xp: 3, kb: 0.9, body: '#c62828', dark: '#8e1b1b', head: '#5a0d0d', arm: '#b02222', legs: '#3a0a0a', ranged: true },
   boss: { r: 32, hp: 900, spd: 56, dmg: 25, xp: 40, kb: 0.12, body: '#7a1010', dark: '#4f0a0a', head: '#1a1a1a', arm: '#6a0e0e', legs: '#2a0505', boss: true },
@@ -218,7 +218,7 @@ function blocked(x, y, r) { const t = { x, y, r }; collideObs(t); return t.x !==
 
 // ================= Game state =================
 let G, player, own, xtra, S, enemies, bullets, cards, eshots, gems, pickups, flames, novas, parts, decals, texts, dogs, bikes;
-const xpNeed = (lv) => Math.floor(4 + lv * 4 + Math.pow(lv, 1.65));
+const xpNeed = (lv) => Math.floor(3 + lv * 3 + Math.pow(lv, 1.6));
 
 function newGame() {
   seed = (Math.random() * 1e9) | 0;
@@ -229,7 +229,7 @@ function newGame() {
     shootT: 0.4, cardT: 0.6, cardQ: 0, cardDelay: 0, flameT: 0, novaT: 4, motoAng: 0, motoFlameT: 0, flameTick: 0,
     cam: { x: CELL / 2, y: CELL / 2 }, shake: 0, hurt: 0, moved: false,
   };
-  player = { x: CELL / 2, y: CELL / 2, r: 14, hp: 100, face: 1, aim: 0, anim: 0, moving: false, moveAng: 0, revived: false, _k: 'player' };
+  player = { x: CELL / 2, y: CELL / 2, r: 14, hp: 100, face: 1, aim: 0, anim: 0, moving: false, moveAng: 0, revived: false, iT: 0, _k: 'player' };
   own = {}; ITEMS.forEach((it) => { own[it.id] = { lv: 0, pts: 0 }; });
   xtra = { kroket: 0, stroop: 0 };
   S = {}; recalc(); player.hp = S.maxHp;
@@ -245,8 +245,8 @@ function recalc() {
   S.speedBonus = Math.min(1.3, 0.08 * p('redbull'));
   S.speed = 150 * (1 + S.speedBonus);
   S.fireRate = 1 + 0.18 * p('rifle');
-  S.pistolDmg = (10 + 1.6 * p('rifle')) * S.dmg;
-  S.pistolCd = 0.6 / S.fireRate;
+  S.pistolDmg = (12 + 1.8 * p('rifle')) * S.dmg;
+  S.pistolCd = 0.5 / S.fireRate;
   S.rifleMax = lv('rifle') >= MAXLV;
   S.maxHp = Math.round(100 + 22 * p('loempia'));
   S.regen = 0.25 * p('loempia') * (lv('loempia') >= MAXLV ? 3 : 1);
@@ -265,7 +265,7 @@ function recalc() {
   S.flameMax = lv('redbull') >= MAXLV;
   S.flameDps = (8 + 3 * p('redbull')) * S.dmg * (S.flameMax ? 2 : 1);
   S.flameR = 18 + 1.2 * p('redbull');
-  S.magnet = 70 * (1 + 0.25 * xtra.stroop);
+  S.magnet = 90 * (1 + 0.25 * xtra.stroop);
   if (oldMax) player.hp = Math.min(S.maxHp, player.hp + Math.max(0, S.maxHp - oldMax));
 }
 
@@ -357,7 +357,7 @@ function hit(e, dmg, nx, ny, kb, col) {
 }
 function kill(e) {
   e.dead = true; G.kills++;
-  dropGem(e.x, e.y, e.xp);
+  dropGem(e.x, e.y, Math.max(1, Math.round(e.xp * (1 + (G.wave - 1) * 0.12))));
   decals.push({ x: e.x, y: e.y, s: e.r * 3.4, img: BLOOD[(Math.random() * 6) | 0], rot: rand(0, TAU) });
   if (decals.length > 140) decals.shift();
   burst(e.x, e.y - 14, ET[e.type].boss ? 30 : 6, '#c51616', 170);
@@ -377,7 +377,8 @@ function addFlame(x, y, r, dps, life, blue) {
   flames.push({ x: x + rand(-3, 3), y: y + rand(-3, 3), r, dps, t: life, m: life, blue, seed: rand(0, 10) });
 }
 function hurtPlayer(d) {
-  if (G.state !== 'play') return;
+  if (G.state !== 'play' || player.iT > 0) return;
+  player.iT = 0.25;
   player.hp -= d; G.hurt = 0.3; G.shake = Math.max(G.shake, 0.15);
   Sound.play('hurt');
   if (player.hp <= 0) {
@@ -395,11 +396,11 @@ function startWave(w) {
   G.wave = w;
   G.hpMult = 1 + (w - 1) * 0.3 + (w - 1) * (w - 1) * 0.025;
   G.spdMult = Math.min(1.35, 1 + (w - 1) * 0.02);
-  G.spawnRate = 0.55 + w * 0.5;
+  G.spawnRate = 0.5 + w * 0.42;
   G.cap = Math.min(260, 90 + w * 15);
   const boss = w % 5 === 0;
   banner(boss ? `WAVE ${w} · BOSS!` : `WAVE ${w}`, boss ? 'red' : '');
-  const n = 6 + w * 2, a0 = rand(0, TAU);
+  const n = 3 + w * 3, a0 = rand(0, TAU);
   for (let i = 0; i < n; i++) spawnEnemy(pickType(w), a0 + (i / n) * TAU);
   if (boss) for (let i = 0; i < Math.floor(w / 5); i++) spawnEnemy('boss');
 }
@@ -459,6 +460,7 @@ function update(dt) {
 }
 
 function updatePlayer(dt) {
+  player.iT -= dt;
   let ix = joy.dx, iy = joy.dy;
   if (keys.l) ix -= 1; if (keys.r) ix += 1; if (keys.u) iy -= 1; if (keys.d) iy += 1;
   const len = Math.hypot(ix, iy);
@@ -1178,6 +1180,7 @@ if (/[?&]debug\b/.test(location.search)) {
     maxAll: () => { ITEMS.forEach((it) => { own[it.id].lv = MAXLV; own[it.id].pts = MAXLV * 1.5; }); recalc(); refreshItemsHud(); },
     xp: (v) => addXp(v),
     time: (t) => { G.time = t; },
+    lists: () => ({ gems, enemies }),
   };
 }
 requestAnimationFrame(frame);
